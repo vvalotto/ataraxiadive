@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de BC · Dependencias</title>
+<style>
+  :root {
+    --bg:#0b1020; --panel:#121a33; --texto:#e6e9f2; --suave:#8f98b3; --borde:#2a3354; --acento:#7aa2ff;
+    --c-dom:#f5c451; --c-app:#4fb286; --c-inf:#5b9bf0; --c-api:#c678dd;
+    --k-imp:#ff9f43; --k-hi:#ff5d5d; --k-db:#35c6e0; --k-cb:#6bd68a; --k-doc:#8f98b3; --k-ker:#6b7699;
+    --ok:#4fb286; --part:#f5c451; --bad:#ff5d5d; --zona:#161f3d; --bc-fill:#0f1730;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#f6f7fb; --panel:#ffffff; --texto:#1b2236; --suave:#5f6984; --borde:#cfd6ea; --acento:#2f5fd0;
+      --c-dom:#d9a21b; --c-app:#2f9d6c; --c-inf:#3b82d6; --c-api:#a94fc8;
+      --k-imp:#d9770a; --k-hi:#d63b3b; --k-db:#128fa8; --k-cb:#2f9d52; --k-doc:#6b7699; --k-ker:#8a94b3;
+      --ok:#2f9d6c; --part:#b07d00; --bad:#d63b3b; --zona:#e8ecf8; --bc-fill:#ffffff;
+    }
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--texto);
+    font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  header { padding:16px 20px 4px; }
+  header h1 { margin:0 0 2px; font-size:18px; }
+  header p { margin:0; color:var(--suave); font-size:13px; }
+  .barra { display:flex; flex-wrap:wrap; gap:8px 18px; padding:10px 20px 4px; align-items:center; font-size:13px; }
+  .barra label { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .barra i { display:inline-block; width:26px; height:0; border-top:3px solid; }
+  .leyenda { display:flex; flex-wrap:wrap; gap:6px 18px; padding:2px 20px 0; font-size:12px; color:var(--suave); }
+  .leyenda span { display:inline-flex; align-items:center; gap:6px; }
+  .leyenda b { display:inline-block; width:12px; height:12px; border-radius:3px; }
+  main { padding:6px 12px 20px; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; align-items:start; }
+  main.con-panel { grid-template-columns:minmax(0,1fr) 350px; }
+  svg { grid-column:1; grid-row:1; width:100%; height:auto; display:block; }
+  #detalle { grid-column:2; grid-row:1; position:sticky; top:12px; width:350px; max-height:calc(100vh - 24px); overflow:auto; display:none;
+    background:var(--panel); border:1px solid var(--borde); border-radius:10px; padding:12px 14px; box-shadow:0 6px 24px rgba(0,0,0,.2); }
+  #detalle h2 { margin:0 0 2px; font-size:15px; }
+  #detalle .meta { color:var(--suave); font-size:12px; margin-bottom:8px; }
+  #detalle h3 { margin:10px 0 3px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--suave); }
+  #detalle ul { margin:0; padding-left:16px; font-size:13px; }
+  #detalle li { margin:2px 0; }
+  #detalle a { color:var(--acento); cursor:pointer; }
+  #detalle code { font-size:11.5px; word-break:break-all; }
+  #detalle button { float:right; background:none; border:1px solid var(--borde); color:var(--texto); border-radius:6px; cursor:pointer; }
+  .chip { display:inline-block; padding:0 6px; border-radius:9px; font-size:11px; border:1px solid; margin-left:4px; }
+  .notas { margin:0 20px 24px; display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:12px; }
+  .nota { background:var(--panel); border:1px solid var(--borde); border-radius:10px; padding:10px 14px; font-size:13px; }
+  .nota b { display:block; margin-bottom:4px; }
+  .bc { cursor:pointer; }
+  .bc .rotulo { fill:var(--texto); font-weight:700; font-size:17px; text-anchor:middle; }
+  .bc .sub { fill:var(--suave); font-size:12px; text-anchor:middle; }
+  .bc.dim { opacity:.2; } .arista.dim { opacity:.06; }
+  .arista { fill:none; }
+  .golpe { fill:none; stroke:transparent; stroke-width:16; cursor:pointer; }
+  .zona-t { fill:var(--suave); font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; opacity:.7; }
+  .insignia text { font-size:10.5px; font-weight:700; text-anchor:middle; }
+  .presets { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:6px 20px 0; font-size:13px; }
+  .presets button { background:var(--panel); color:var(--texto); border:1px solid var(--borde); border-radius:8px; padding:4px 12px; cursor:pointer; font:inherit; font-size:13px; }
+  .presets button.on { border-color:var(--acento); color:var(--acento); font-weight:600; }
+  .patrones { display:flex; flex-wrap:wrap; gap:6px 14px; padding:6px 20px 0; font-size:12.5px; }
+  .patrones label { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .patrones b { display:inline-block; min-width:34px; text-align:center; padding:0 6px; border-radius:9px; color:#10162b; font-size:11px; }
+  .patrones.off { opacity:.35; pointer-events:none; }
+  .nota b.pt { display:inline-block; margin:0 6px 0 0; padding:0 6px; border-radius:9px; color:#10162b; font-size:11px; }
+  @media (max-width:900px) { main.con-panel { grid-template-columns:minmax(0,1fr); } #detalle { grid-column:1; grid-row:2; width:auto; position:static; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>AtaraxiaDive — mapa de bounded contexts y dependencias</h1>
+  <p>Cada BC muestra sus capas reales (cantidad de archivos) y su persistencia. Las flechas indican «A depende de / invoca a B». Verificado contra <code>src/</code>; clic en un BC o en una flecha para ver el detalle.</p>
+</header>
+<div class="presets" id="presets"><span style="color:var(--suave)">Vista:</span></div>
+<div class="barra" id="barra"></div>
+<div class="patrones" id="patrones"></div>
+<div class="leyenda">
+  <span><b style="background:var(--c-dom)"></b>Dominio</span>
+  <span><b style="background:var(--c-app)"></b>Aplicación</span>
+  <span><b style="background:var(--c-inf)"></b>Infraestructura</span>
+  <span><b style="background:var(--c-api)"></b>API</span>
+  <span>Anillos: del centro (dominio) hacia afuera · solo se dibujan las capas que existen</span>
+  <span><b style="background:#ffd479"></b>ES = Event Sourcing</span>
+  <span><b style="background:#9fb4ff"></b>CRUD = repositorios SQLite</span>
+</div>
+<main id="principal">
+  <div id="detalle"></div>
+  <svg id="lienzo" viewBox="0 0 1600 1010" role="img" aria-label="Mapa de bounded contexts"></svg>
+</main>
+<section class="notas" id="notas"></section>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("lienzo");
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ------------------------------------------------------------------ datos
+const BC = [
+  { id: "competencia", n: "Competencia", tipo: "Core Domain", es: true, db: "competencia.db", x: 780, y: 455, r: 130,
+    capas: { domain: 46, application: 27, infrastructure: 11, api: 4 },
+    ev: "SQLiteEventStore sobre competencia.db; agregados Competencia y Performance reconstruidos desde eventos; 18 comandos y 10 consultas.",
+    ker: 27 },
+  { id: "registro", n: "Registro", tipo: "Supporting", es: false, db: "registro.db", x: 250, y: 640, r: 100,
+    capas: { domain: 15, application: 15, infrastructure: 7, api: 1 },
+    ev: "4 repositorios SQLite (atleta, inscripción, juez, organizador); sin event store.", ker: 10 },
+  { id: "torneo", n: "Torneo", tipo: "Supporting", es: false, db: "torneo.db", x: 250, y: 265, r: 92,
+    capas: { domain: 9, application: 7, infrastructure: 1, api: 2 },
+    ev: "SQLiteTorneoRepository; catálogos de entidad organizadora y sede; sin event store.", ker: 7 },
+  { id: "resultados", n: "Resultados", tipo: "Supporting", es: true, db: "resultados.db", x: 1330, y: 300, r: 100,
+    capas: { domain: 10, application: 6, infrastructure: 4, api: 1 },
+    ev: "Agregados RankingCompetencia y RankingOverall persistidos como streams ranking-{competencia}-{disciplina} en resultados.db (tabla events). La documentación (ADR-005, context map) lo rotula «CRUD + proyecciones».", ker: 28 },
+  { id: "identidad", n: "Identidad", tipo: "Generic", es: false, db: "identidad.db", x: 780, y: 120, r: 88,
+    capas: { domain: 7, application: 7, infrastructure: 3, api: 2 },
+    ev: "SQLiteUsuarioRepository; JWT y bcrypt como servicios de infraestructura; sin event store.", ker: 0 },
+  { id: "notificaciones", n: "Notificaciones", tipo: "Generic", es: true, db: "notificaciones.db", x: 1330, y: 650, r: 92,
+    capas: { domain: 12, application: 5, infrastructure: 6, api: 0 },
+    ev: "Event store propio (notificaciones_events) y agregado Notificacion; no tiene capa api: se dispara por callbacks (políticas P-10 y P-11).", ker: 4 }
+];
+const byId = Object.fromEntries(BC.map(b => [b.id, b]));
+const SHARED = { x: 90, y: 905, w: 1420, h: 58 };
+
+// k: imp (import entre BC) | db (lectura de otro .db) | cb (callback en runtime) | doc (context map) | ker (import a shared)
+const E = [
+  // --- imports de código
+  { k: "imp", a: "competencia", b: "registro", n: 2, sev: "mid", bend: 40, t: "Competencia importa un puerto de Registro",
+    d: "InscripcionRepositoryPort (registro.domain.ports) lo usan PerformancesAPAdapter (infraestructura) y el router (api).",
+    items: ["competencia/infrastructure/repositories/performances_ap_adapter.py", "competencia/api/router.py"] },
+  { k: "imp", a: "identidad", b: "notificaciones", n: 9, sev: "mid", bend: 0, t: "Identidad usa el EmailPort de Notificaciones",
+    d: "application importa EmailPort, ContenidoEmail y Destinatario; api importa LoggingEmailAdapter (infraestructura de Notificaciones). Es un BC genérico que depende de otro genérico y rompe «ningún BC depende de Notificaciones en runtime».",
+    items: ["identidad/application/commands/registrar_usuario.py", "identidad/application/commands/solicitar_reset_password.py", "identidad/api/dependencies.py"] },
+  { k: "imp", a: "registro", b: "identidad", n: 3, sev: "lo", bend: -45, t: "Registro importa de Identidad",
+    d: "get_current_user (identidad.api) en el router y PerfilRegistroPort + Rol (identidad.domain) en el adaptador de perfil.",
+    items: ["registro/api/router.py", "registro/infrastructure/perfil_registro_adapter.py"] },
+  { k: "imp", a: "resultados", b: "competencia", n: 4, sev: "mid", bend: -35, t: "Resultados importa puertos de Competencia",
+    d: "CompetenciasPorTorneoPort y DisciplinaDescriptorPort (competencia.domain.ports) en api, application e infraestructura.",
+    items: ["resultados/application/commands/calcular_overall.py", "resultados/application/queries/exportar_resultados.py", "resultados/infrastructure/repositories/disciplina_descriptor_adapter.py", "resultados/api/router.py"] },
+  { k: "imp", a: "resultados", b: "registro", n: 8, sev: "hi", bend: 55, t: "Resultados importa Categoria de Registro (también en su dominio)",
+    d: "El value object Categoria vive en registro.domain y se importa en resultados.domain (5), application (1) e infraestructura (2). ADR-022 propuso moverlo a shared (SP6): no se ejecutó.",
+    items: ["resultados/domain/aggregates/ranking_competencia.py", "resultados/domain/aggregates/ranking_overall.py", "resultados/domain/ports/resultados_competencia_port.py", "resultados/domain/value_objects/entrada_overall.py", "resultados/domain/value_objects/entrada_ranking.py", "resultados/application/commands/calcular_ranking.py", "resultados/infrastructure/repositories/atleta_categoria_adapter.py", "resultados/infrastructure/repositories/atleta_info_adapter.py"] },
+  { k: "imp", a: "resultados", b: "torneo", n: 2, sev: "mid", bend: 25, t: "Resultados importa TorneoRepositoryPort de Torneo",
+    d: "Para enriquecer la exportación de resultados (api y application).", items: ["resultados/application/queries/exportar_resultados.py", "resultados/api/router.py"] },
+  { k: "imp", a: "torneo", b: "registro", n: 1, sev: "lo", bend: 0, t: "Torneo importa una excepción de Registro",
+    d: "APIncompletoParaPreparacion (registro.domain.exceptions) en el handler de excepciones HTTP de torneo.", items: ["torneo/api/exception_handlers.py"] },
+  { k: "imp", a: "shared", b: "identidad", n: 1, sev: "hi", custom: "shared-identidad", t: "El kernel compartido depende de Identidad",
+    d: "shared/api/dependencies.py importa AtletaDep, JuezDep y OrganizadorDep de identidad.api: shared depende de un BC (inversión). Además competencia, registro, resultados y torneo obtienen sus guardas de rol por esa vía, así que todos dependen de Identidad de forma indirecta.",
+    items: ["shared/api/dependencies.py"] },
+  // --- lecturas directas de bases ajenas
+  { k: "db", a: "resultados", b: "registro", n: 2, bend: -55, t: "Resultados lee registro.db con SQL",
+    d: "AtletaInfoAdapter y AtletaCategoriaAdapter abren REGISTRO_DB_PATH y consultan la tabla atletas. ADR-007: «nunca por acceso directo a la DB de otro BC».",
+    items: ["resultados/infrastructure/repositories/atleta_info_adapter.py", "resultados/infrastructure/repositories/atleta_categoria_adapter.py"] },
+  { k: "db", a: "competencia", b: "registro", n: 1, bend: -35, t: "Competencia lee registro.db con SQL",
+    d: "AtletaNombreAdapter consulta el nombre completo del atleta directamente en registro.db.", items: ["competencia/infrastructure/repositories/atleta_nombre_adapter.py"] },
+  { k: "db", a: "registro", b: "torneo", n: 1, bend: 35, t: "Registro lee torneo.db (ACL de solo lectura)",
+    d: "SQLiteTorneoConsulta: «ACL read-only: lee torneo.db del BC Torneo sin imports cross-BC en domain».", items: ["registro/infrastructure/acl/sqlite_torneo_consulta.py"] },
+  { k: "db", a: "resultados", b: "competencia", n: 2, bend: 40, t: "Resultados lee el event store de Competencia",
+    d: "ResultadosCompetenciaAdapter carga los streams performance-{competencia}-* para calcular rankings; el router (ranking provisional) abre COMPETENCIA_DB_PATH.",
+    items: ["resultados/infrastructure/repositories/resultados_competencia_adapter.py", "resultados/api/router.py"] },
+  // --- callbacks en runtime (composición en app.py)
+  { k: "cb", a: "registro", b: "notificaciones", bend: 0, t: "Callback: inscripción confirmada → política P-10",
+    d: "InscribirAtletaHandler invoca on_inscripcion_confirmada; app.py lo conecta con PoliticaP10Handler (email de confirmación).",
+    items: ["registro/api/router.py (configure_inscripcion_notificaciones)", "registro/application/commands/inscribir_atleta.py", "app.py (build_on_inscripcion_confirmada_callback)"] },
+  { k: "cb", a: "competencia", b: "resultados", bend: 30, t: "Callback: competencia finalizada → ranking y overall",
+    d: "Los handlers de tarjeta/DNS/revisión invocan on_finalizada; app.py calcula el ranking (P-08) y el overall (P-09). Es la integración real que el context map describe como evento CompetenciaFinalizada.",
+    items: ["competencia/api/router.py (configure_on_finalizada_callback)", "app.py (build_on_finalizada_callback)"] },
+  { k: "cb", a: "resultados", b: "notificaciones", bend: 0, t: "Callback: resultados publicados → política P-11",
+    d: "Dentro de on_finalizada, app.py llama a _notificar_resultados_p11 con el ranking calculado.", items: ["app.py (_notificar_resultados_p11)"] },
+  { k: "cb", a: "competencia", b: "registro", bend: 65, t: "Callback: AP registrado → AP de la inscripción",
+    d: "El router de Competencia invoca on_ap_registrado y app.py ejecuta DeclararAPInscripcionHandler de Registro. Sentido inverso al del context map (Registro → Competencia).",
+    items: ["competencia/api/router.py (configure_ap_registrado_callback)", "app.py (build_on_ap_registrado_callback)"] },
+  { k: "cb", a: "torneo", b: "registro", bend: -30, t: "Callback: cerrar inscripciones → verificar AP completos",
+    d: "La precondición de cierre de inscripción (CierreInscripcionPrecondition) la arma app.py con VerificarCompletitudAPHandler de Registro.",
+    items: ["torneo/api/router.py (configure_cierre_inscripcion_precondition)", "app.py (build_cierre_inscripcion_precondition)"] },
+  { k: "cb", a: "torneo", b: "competencia", bend: 40, t: "Callbacks: precondiciones de ejecución y premiación, y post-acción",
+    d: "Las precondiciones leen el event store y la proyección de Competencia; la post-acción inicia las competencias listas al pasar el torneo a ejecución (IniciarCompetenciaHandler). Torneo dispara comandos de Competencia: relación que el context map no documenta.",
+    items: ["torneo/api/router.py (configure_premiacion_precondition · configure_ejecucion_precondition · configure_ejecucion_post_action)", "app.py (build_premiacion_precondition · build_ejecucion_precondition · build_ejecucion_post_action)"] },
+  // --- documentado (dependencia = del downstream al upstream)
+  { k: "doc", a: "torneo", b: "identidad", est: "part", bend: 0, t: "Documentado: Identidad → Torneo (Conformist, JWT)",
+    d: "El context map dice que cada BC valida el JWT localmente. En el código llega por shared.api → identidad.api; torneo no importa identidad directamente." },
+  { k: "doc", a: "registro", b: "identidad", est: "part", bend: 30, t: "Documentado: Identidad → Registro (Conformist, JWT)",
+    d: "Implementado, y registro además importa de identidad.api e identidad.domain (imports directos)." },
+  { k: "doc", a: "competencia", b: "identidad", est: "part", bend: 0, t: "Documentado: Identidad → Competencia (Conformist, JWT)",
+    d: "Las guardas de rol llegan por shared.api; competencia no importa identidad directamente." },
+  { k: "doc", a: "registro", b: "torneo", est: "part", bend: -40, t: "Documentado: Torneo → Registro (evento InscripcionHabilitada)",
+    d: "El evento InscripcionHabilitada no existe en el código. Registro lee torneo.db a través de una ACL de solo lectura." },
+  { k: "doc", a: "resultados", b: "torneo", est: "ok", bend: -30, t: "Documentado: Torneo → Resultados (lookup síncrono por torneoId)",
+    d: "Implementado como describe el context map, aunque mediante TorneoRepositoryPort, que pertenece a Torneo." },
+  { k: "doc", a: "competencia", b: "registro", est: "bad", bend: -85, t: "Documentado: Registro → Competencia (ACL AtletaInscripto → Participante)",
+    d: "No se cumple: no existen los eventos AtletaInscripto, ParticipanteHabilitado ni DatosAtletaActualizados. Competencia importa un puerto de Registro, lee registro.db y además llama a Registro por callback; el context map dice que «nunca consulta a Registro»." },
+  { k: "doc", a: "resultados", b: "competencia", est: "part", bend: 80, t: "Documentado: Competencia → Resultados (evento CompetenciaFinalizada)",
+    d: "La clase de evento existe, pero la integración es un callback síncrono y Resultados lee además el event store de Competencia." },
+  { k: "doc", a: "notificaciones", b: "registro", est: "part", bend: 25, t: "Documentado: Registro → Notificaciones (bus de eventos)",
+    d: "Funciona (política P-10) pero invertido: Registro invoca a Notificaciones por callback. No hay bus de eventos." },
+  { k: "doc", a: "notificaciones", b: "resultados", est: "part", bend: -25, t: "Documentado: Resultados → Notificaciones (bus de eventos)",
+    d: "Funciona (política P-11) por callback desde app.py; no hay bus." },
+  { k: "doc", a: "notificaciones", b: "torneo", est: "bad", bend: -30, t: "Documentado: Torneo → Notificaciones (TorneoCerrado / TorneoCancelado)",
+    d: "No implementado: Notificaciones solo tiene las políticas P-10 y P-11, y torneo no referencia notificaciones." },
+  { k: "doc", a: "notificaciones", b: "competencia", est: "bad", bend: 20, t: "Documentado: Competencia → Notificaciones (eventos de dominio)",
+    d: "No implementado: competencia no dispara ninguna notificación." }
+];
+BC.forEach(b => { if (b.ker) E.push({ k: "ker", a: b.id, b: "shared", n: b.ker, t: b.n + " usa el Shared Kernel", d: b.ker + " imports desde shared (dominio, aplicación, infraestructura y api). Esperado por la regla hexagonal (CLAUDE.md §2)." }); });
+// ------------------------------------------------------------------ patrones estratégicos (DDD)
+const PAT = {
+  SK:  { n: "Shared Kernel", c: "#8d9bc4", d: "Varios BC comparten un subconjunto del modelo (código) y lo cambian de común acuerdo." },
+  OHS: { n: "Open Host Service", c: "#b388ff", d: "El upstream expone un protocolo o servicio abierto y estable para todos sus consumidores." },
+  PL:  { n: "Published Language", c: "#d2a8ff", d: "Lenguaje documentado y compartido para intercambiar información (claims, eventos, esquemas)." },
+  CF:  { n: "Conformist", c: "#ff9f43", d: "El downstream adopta el modelo del upstream tal cual, sin traducirlo." },
+  CS:  { n: "Customer-Supplier", c: "#35c6e0", d: "El supplier (upstream) atiende las necesidades del customer (downstream) a través de una interfaz acordada." },
+  ACL: { n: "Anticorruption Layer", c: "#5fd38a", d: "El downstream traduce el modelo ajeno al propio mediante una capa aislante." },
+  PS:  { n: "Partnership", c: "#ff79c6", d: "Dos BC evolucionan juntos, con dependencia mutua y coordinación." },
+  SW:  { n: "Separate Ways", c: "#98a1b8", d: "Sin integración: cada BC se desarrolla por su lado." }
+};
+const PF = Object.fromEntries(Object.keys(PAT).map(k => [k, true]));
+const GUARDA = "Identidad publica el JWT (userId y rol) y las dependencias de FastAPI JuezDep / OrganizadorDep / AtletaDep; los demás BC las adoptan sin traducirlas. Llegan por shared.api, que importa identidad.api.";
+const PE = [
+  { a: "competencia", b: "identidad", pats: ["CF", "OHS", "PL"], bend: 12, t: "Competencia se conforma al JWT y a las guardas de Identidad", d: GUARDA + " Competencia no importa Identidad directamente.", items: ["shared/api/dependencies.py", "competencia/api/router.py"], doc: "Context map: Conformist ✓" },
+  { a: "resultados", b: "identidad", pats: ["CF", "OHS", "PL"], bend: 12, t: "Resultados se conforma al JWT y a las guardas de Identidad", d: GUARDA, items: ["shared/api/dependencies.py", "resultados/api/router.py"], doc: "Context map: Conformist ✓" },
+  { a: "torneo", b: "identidad", pats: ["CF", "OHS", "PL"], bend: -12, t: "Torneo se conforma al JWT y a las guardas de Identidad", d: GUARDA, items: ["shared/api/dependencies.py", "torneo/api/router.py"], doc: "Context map: Conformist ✓" },
+  { a: "registro", b: "identidad", pats: ["CF", "OHS", "PL"], bend: -18, par: true, t: "Registro se conforma a Identidad (imports directos)", d: GUARDA + " Registro además importa get_current_user (identidad.api) y Rol (identidad.domain) directamente.", items: ["registro/api/router.py", "registro/infrastructure/perfil_registro_adapter.py"], doc: "Context map: Conformist ✓" },
+  { a: "identidad", b: "registro", pats: ["CS"], bend: -18, par: true, t: "Identidad es cliente de Registro (puerto propio)", d: "PerfilRegistroPort lo define Identidad (identidad.domain.ports) y lo implementa Registro (PerfilRegistroAdapter): Identidad dicta el contrato que necesita. Junto con la relación inversa forma una dependencia mutua: candidata a Partnership, que hoy no está declarada.", items: ["identidad/domain/ports/perfil_registro_port.py", "registro/infrastructure/perfil_registro_adapter.py", "identidad/application/commands/registrar_usuario.py"], doc: "Context map: no figura" },
+  { a: "identidad", b: "notificaciones", pats: ["CF", "CS"], bend: 0, t: "Identidad usa el modelo de Notificaciones sin traducirlo", d: "Notificaciones es supplier de un servicio de email: EmailPort + value objects ContenidoEmail y Destinatario. Identidad los importa tal cual (incluso LoggingEmailAdapter), así que es conformista.", items: ["identidad/application/commands/registrar_usuario.py", "identidad/api/dependencies.py"], doc: "Context map: no figura (dice que ningún BC depende de Notificaciones)" },
+  { a: "registro", b: "notificaciones", pats: ["CS", "ACL", "PL"], bend: 0, t: "Registro → Notificaciones: lenguaje propio de Notificaciones y traducción en app.py", d: "Notificaciones define su lenguaje de entrada (evento InscripcionConfirmada, política P-10). Registro no lo conoce: app.py traduce los datos de inscripción, atleta y torneo a ese evento (ACL en el composition root) y lo entrega por callback.", items: ["notificaciones/application/policies/politica_p10.py", "app.py (build_on_inscripcion_confirmada_callback)"], doc: "Context map: Customer-Supplier ✓ (por callback, no por bus ≈)" },
+  { a: "resultados", b: "notificaciones", pats: ["CS", "ACL", "PL"], bend: 0, t: "Resultados → Notificaciones: lenguaje propio de Notificaciones y traducción en app.py", d: "Evento ResultadosPublicados (política P-11) definido por Notificaciones; app.py arma el evento con el ranking, el torneo y los atletas.", items: ["notificaciones/application/policies/politica_p11.py", "app.py (_notificar_resultados_p11)"], doc: "Context map: Customer-Supplier ✓ (por callback, no por bus ≈)" },
+  { a: "registro", b: "torneo", pats: ["ACL"], bend: 25, t: "Registro aísla el modelo de Torneo con una ACL (con fuga)", d: "TorneoConsultaPort es de Registro y SQLiteTorneoConsulta traduce al modelo propio, pero lo hace leyendo torneo.db: sigue acoplada al esquema físico de otro BC.", items: ["registro/infrastructure/acl/sqlite_torneo_consulta.py"], doc: "Context map: Customer-Supplier por evento InscripcionHabilitada ≈ (el evento no existe)" },
+  { a: "torneo", b: "registro", pats: ["CF"], bend: 25, t: "Torneo importa una excepción de Registro (conformismo ascendente)", d: "El supplier se conforma al modelo de su cliente: torneo/api/exception_handlers importa APIncompletoParaPreparacion de registro.domain. Es una dependencia en sentido contrario al esperado (Registro depende de Torneo).", items: ["torneo/api/exception_handlers.py"], doc: "Context map: no figura" },
+  { a: "resultados", b: "torneo", pats: ["CS"], bend: 20, t: "Resultados es cliente de Torneo", d: "Resultados consume TorneoRepositoryPort, el puerto que define Torneo, para enriquecer la exportación (solo lectura).", items: ["torneo/domain/ports/torneo_repository_port.py", "resultados/application/queries/exportar_resultados.py"], doc: "Context map: Customer-Supplier ✓" },
+  { a: "resultados", b: "competencia", pats: ["ACL", "PL", "CS"], bend: -30, t: "Resultados traduce el lenguaje de Competencia con una ACL", d: "ResultadosCompetenciaPort es de Resultados; el adaptador lee los streams de eventos de Competencia (el lenguaje publicado) y los traduce a ResultadoFinal. El aviso de cierre llega por callback (Customer-Supplier). Además Resultados importa dos puertos de Competencia, lo que es conformismo parcial, y la ACL tiene fuga: lee el event store ajeno.", items: ["resultados/domain/ports/resultados_competencia_port.py", "resultados/infrastructure/repositories/resultados_competencia_adapter.py", "app.py (build_on_finalizada_callback)"], doc: "Context map: Customer-Supplier ✓ (mecanismo ≈)" },
+  { a: "resultados", b: "registro", pats: ["CF", "ACL"], bend: 50, t: "Resultados adopta Categoria de Registro y lee registro.db", d: "Conformismo: el value object Categoria (registro.domain) está en el dominio de Resultados (25 referencias). Además AtletaInfoAdapter y AtletaCategoriaAdapter traducen a un modelo propio, pero leyendo registro.db (ACL con fuga). ADR-022 propone moverlo al Shared Kernel.", items: ["resultados/domain/aggregates/ranking_competencia.py", "resultados/infrastructure/repositories/atleta_info_adapter.py", "resultados/infrastructure/repositories/atleta_categoria_adapter.py"], doc: "Context map: no figura" },
+  { a: "competencia", b: "registro", pats: ["ACL", "CF"], bend: 30, t: "Competencia: ACL parcial sobre Registro, con conformismo", d: "AtletaNombrePort es de Competencia y su adaptador lee registro.db (ACL con fuga). PerformancesAPAdapter implementa un puerto de Competencia pero usa el InscripcionRepositoryPort de Registro (conformismo). Además un callback del router escribe el AP en la inscripción de Registro. No hay eventos AtletaInscripto ni Participante local.", items: ["competencia/infrastructure/repositories/atleta_nombre_adapter.py", "competencia/infrastructure/repositories/performances_ap_adapter.py", "app.py (build_on_ap_registrado_callback)"], doc: "Context map: ACL por eventos ✗ (aplicada solo en parte)" },
+  { a: "shared", b: "identidad", pats: ["CF"], custom: "shared-identidad", t: "El Shared Kernel depende de Identidad (kernel no neutro)", d: "shared/api/dependencies.py importa las guardas de identidad.api. Un Shared Kernel debería ser independiente de los BC; aquí se conforma a uno de ellos.", items: ["shared/api/dependencies.py"], doc: "Context map: el Shared Kernel no figura" },
+  { a: "notificaciones", b: "torneo", pats: ["SW"], sin: true, bend: 0, t: "Notificaciones y Torneo no se integran (Separate Ways de hecho)", d: "Notificaciones solo implementa las políticas P-10 y P-11, y Torneo no referencia notificaciones. El context map espera que TorneoCerrado y TorneoCancelado disparen notificaciones.", doc: "Context map: Customer-Supplier ✗" },
+  { a: "notificaciones", b: "competencia", pats: ["SW"], sin: true, bend: 0, t: "Notificaciones y Competencia no se integran (Separate Ways de hecho)", d: "Competencia no dispara ninguna notificación. El context map dibuja la relación, pero su tabla de eventos fuente no incluye eventos de Competencia.", doc: "Context map: Customer-Supplier ✗" }
+];
+BC.forEach(b => { if (b.ker) PE.push({ a: b.id, b: "shared", pats: ["SK"], n: b.ker, t: b.n + " usa el Shared Kernel", d: b.ker + " imports desde shared (value objects, AggregateRoot, DomainEvent, EventStorePort, SQLiteEventStore…). Es el patrón más explícito del proyecto, aunque el context map no lo documenta.", items: [], doc: "Context map: no figura" }); });
+PE.forEach(e => { e.k = "pat"; e.sev = undefined; E.push(e); });
+E.forEach((e, i) => { e.i = i; });
+
+const VISIBLE = { pat: true, imp: false, db: false, cb: false, ker: false, doc: false };
+const ROT = { pat: "Patrones estratégicos (DDD)", imp: "Imports de código entre BC", db: "Lectura directa de otra .db", cb: "Callbacks en runtime (app.py)", ker: "Imports al Shared Kernel", doc: "Comparar con el context map" };
+const COL = { pat: "#b388ff", imp: "var(--k-imp)", db: "var(--k-db)", cb: "var(--k-cb)", ker: "var(--k-ker)", doc: "var(--k-doc)" };
+const DASH = { pat: "", imp: "", db: "9 5", cb: "2 6", ker: "", doc: "8 6" };
+
+// ------------------------------------------------------------------ dibujo base
+const el = (tag, attrs, padre) => { const e = document.createElementNS(NS, tag); Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v)); (padre || svg).appendChild(e); return e; };
+const txt = (t, attrs, padre) => { const e = el("text", attrs, padre); e.textContent = t; return e; };
+const hex = (cx, cy, R) => Array.from({ length: 6 }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI / 3; return (cx + R * Math.cos(a)).toFixed(1) + "," + (cy + R * Math.sin(a)).toFixed(1); }).join(" ");
+
+const defs = el("defs");
+Object.keys(COL).forEach(k => {
+  ["", "-hi"].forEach(sfx => {
+    const m = el("marker", { id: "f-" + k + sfx, viewBox: "0 0 10 10", refX: 8, refY: 5, markerUnits: "userSpaceOnUse", markerWidth: 15, markerHeight: 15, orient: "auto" }, defs);
+    el("path", { d: "M0,0 L10,5 L0,10 z", fill: sfx ? "var(--k-hi)" : COL[k] }, m);
+  });
+});
+
+Object.entries(PAT).forEach(([k, v]) => {
+  const m = el("marker", { id: "fp-" + k, viewBox: "0 0 10 10", refX: 8, refY: 5, markerUnits: "userSpaceOnUse", markerWidth: 16, markerHeight: 16, orient: "auto" }, defs);
+  el("path", { d: "M0,0 L10,5 L0,10 z", fill: v.c }, m);
+});
+// zonas (distribución espacial por rol DDD)
+el("circle", { cx: 780, cy: 455, r: 215, fill: "var(--zona)", opacity: .7 });
+txt("CORE", { x: 780, y: 262, "text-anchor": "middle", class: "zona-t" });
+txt("SUPPORTING", { x: 250, y: 130, "text-anchor": "middle", class: "zona-t" });
+txt("SUPPORTING", { x: 1330, y: 160, "text-anchor": "middle", class: "zona-t" });
+txt("GENERIC", { x: 780, y: 20, "text-anchor": "middle", class: "zona-t" });
+txt("GENERIC", { x: 1330, y: 545, "text-anchor": "middle", class: "zona-t" });
+// shared kernel
+const barra = el("g", { class: "bc", "data-id": "shared" });
+el("rect", { x: SHARED.x, y: SHARED.y, width: SHARED.w, height: SHARED.h, rx: 14, fill: "var(--bc-fill)", stroke: "var(--k-ker)", "stroke-width": 2.5, "stroke-dasharray": "10 5" }, barra);
+txt("Shared Kernel", { x: SHARED.x + SHARED.w / 2, y: SHARED.y + 24, class: "rotulo", "font-size": 16 }, barra);
+txt("domain 7 · infrastructure 1 · api 1 · event store SQLite y AggregateRoot compartidos", { x: SHARED.x + SHARED.w / 2, y: SHARED.y + 44, class: "sub" }, barra);
+
+const capaDef = [["api", "--c-api", 1.0], ["infrastructure", "--c-inf", .78], ["application", "--c-app", .56], ["domain", "--c-dom", .33]];
+const nodos = {};
+BC.forEach(b => {
+  const g = el("g", { class: "bc", "data-id": b.id });
+  el("polygon", { points: hex(b.x, b.y, b.r + 12), fill: "var(--bc-fill)", stroke: "var(--borde)", "stroke-width": 1.5 }, g);
+  // anillos: solo las capas que existen, repartidas entre el centro y el borde
+  const cs = capaDef.filter(([c]) => b.capas[c] > 0);
+  cs.forEach(([c, v, f], i) => {
+    const rad = b.r * (0.30 + 0.70 * (cs.length - 1 - i + 1) / cs.length);
+    el("polygon", { points: hex(b.x, b.y, rad), fill: `var(${v})`, "fill-opacity": .85, stroke: "var(--bc-fill)", "stroke-width": 2 }, g);
+  });
+  // insignia de persistencia
+  const ins = el("g", { class: "insignia" }, g);
+  const bx = b.x + b.r * 0.82, by = b.y - b.r * 0.86;
+  el("rect", { x: bx - 22, y: by - 12, width: 44, height: 24, rx: 8, fill: b.es ? "#ffd479" : "#9fb4ff", stroke: "var(--bc-fill)", "stroke-width": 2 }, ins);
+  txt(b.es ? "ES" : "CRUD", { x: bx, y: by + 4, fill: "#10162b" }, ins);
+  txt(b.n, { x: b.x, y: b.y + b.r + 36, class: "rotulo" }, g);
+  txt(b.tipo + " · " + (b.es ? "Event Sourcing" : "CRUD"), { x: b.x, y: b.y + b.r + 54, class: "sub" }, g);
+  txt(b.db + (b.ker ? "  ·  shared: " + b.ker + " imports" : ""), { x: b.x, y: b.y + b.r + 71, class: "sub", "font-size": 11 }, g);
+  g.addEventListener("click", ev => { ev.stopPropagation(); seleccionar({ bc: b.id }); });
+  nodos[b.id] = g;
+});
+barra.addEventListener("click", ev => { ev.stopPropagation(); seleccionar({ bc: "shared" }); });
+nodos.shared = barra;
+
+// ------------------------------------------------------------------ aristas
+const pos = id => id === "shared" ? { x: SHARED.x + SHARED.w / 2, y: SHARED.y + SHARED.h / 2, r: 0 } : byId[id];
+function trayecto(e) {
+  if (e.custom === "shared-identidad") {
+    const i = byId.identidad;
+    return { d: `M${SHARED.x + 4},${SHARED.y + 20} C 20,700 20,200 ${i.x - i.r - 12},${i.y - 5}`, mx: 22, my: 470 };
+  }
+  const A = pos(e.a), B = pos(e.b);
+  let dx = B.x - A.x, dy = B.y - A.y; const L = Math.hypot(dx, dy); dx /= L; dy /= L;
+  const nx = -dy, ny = dx, bend = e.bend || 0;
+  let sx = A.x + dx * (A.r ? A.r + 14 : 0), sy = A.y + dy * (A.r ? A.r + 14 : 0);
+  let ex = B.x - dx * (B.r ? B.r + 18 : 0), ey = B.y - dy * (B.r ? B.r + 18 : 0);
+  if (e.b === "shared") { const off = { torneo: -140, resultados: 140 }[e.a] || 0; ex = A.x + off; ey = SHARED.y - 4; sx = A.x + off; sy = off ? A.y : A.y + A.r + 80; }
+  const cx = (sx + ex) / 2 + nx * bend * 1.6, cy = (sy + ey) / 2 + ny * bend * 1.6;
+  return { d: `M${sx.toFixed(1)},${sy.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`, mx: (sx + 2 * cx + ex) / 4, my: (sy + 2 * cy + ey) / 4 };
+}
+const capaAristas = el("g");
+const GROSOR = n => n ? Math.min(2.2 + Math.sqrt(n) * 1.1, 7) : 2.6;
+E.forEach(e => {
+  const t = trayecto(e);
+  const g = el("g", { class: "arista", "data-i": e.i }, capaAristas);
+  const hi = e.sev === "hi";
+  if (e.k === "pat") {
+    const c = PAT[e.pats[0]].c;
+    el("path", { d: t.d, stroke: c, "stroke-width": e.pats[0] === "SK" ? 2.4 : e.pats[0] === "SW" ? 2.2 : 4, "stroke-dasharray": e.pats[0] === "SW" ? "3 8" : e.pats[0] === "SK" ? "10 5" : "",
+      "stroke-linecap": "round", "marker-end": e.sin ? "" : `url(#fp-${e.pats[0]})`, opacity: e.pats[0] === "SK" ? .6 : .92, fill: "none" }, g);
+    el("path", { d: t.d, class: "golpe" }, g);
+    const lab = e.pats[0] + (e.pats.length > 1 ? " +" + (e.pats.length - 1) : "");
+    const w = 14 + lab.length * 7.2;
+    el("rect", { x: t.mx - w / 2, y: t.my - 11, width: w, height: 22, rx: 11, fill: c, stroke: "var(--bc-fill)", "stroke-width": 2 }, g);
+    txt(lab, { x: t.mx, y: t.my + 4.5, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#10162b" }, g);
+    g.addEventListener("click", ev => { ev.stopPropagation(); seleccionar({ edge: e.i }); });
+    e.g = g;
+    return;
+  }
+  el("path", { d: t.d, stroke: hi ? "var(--k-hi)" : COL[e.k], "stroke-width": e.k === "doc" ? 2 : GROSOR(e.n), "stroke-dasharray": DASH[e.k],
+    "stroke-linecap": "round", "marker-end": `url(#f-${e.k}${hi ? "-hi" : ""})`, opacity: e.k === "ker" ? .45 : e.k === "doc" ? .75 : .9, fill: "none" }, g);
+  el("path", { d: t.d, class: "golpe" }, g);
+  if (e.k === "doc") {
+    const c = e.est === "ok" ? "var(--ok)" : e.est === "part" ? "var(--part)" : "var(--bad)";
+    el("circle", { cx: t.mx, cy: t.my, r: 11, fill: "var(--bc-fill)", stroke: c, "stroke-width": 2.4 }, g);
+    txt(e.est === "ok" ? "✓" : e.est === "part" ? "≈" : "✗", { x: t.mx, y: t.my + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: c }, g);
+  } else if (e.n && e.k !== "ker") {
+    el("circle", { cx: t.mx, cy: t.my, r: 10, fill: "var(--bc-fill)", stroke: hi ? "var(--k-hi)" : COL[e.k], "stroke-width": 2 }, g);
+    txt(e.n, { x: t.mx, y: t.my + 4.5, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "var(--texto)" }, g);
+  }
+  g.addEventListener("click", ev => { ev.stopPropagation(); seleccionar({ edge: e.i }); });
+  e.g = g;
+});
+
+// ------------------------------------------------------------------ controles
+const barraEl = document.getElementById("barra");
+const cajas = {};
+Object.keys(ROT).forEach(k => {
+  const l = document.createElement("label");
+  l.innerHTML = `<input type="checkbox" ${VISIBLE[k] ? "checked" : ""}><i style="border-color:${COL[k]};border-top-style:${k === "db" || k === "doc" ? "dashed" : k === "cb" ? "dotted" : "solid"}"></i>${ROT[k]}`;
+  l.querySelector("input").addEventListener("change", ev => { VISIBLE[k] = ev.target.checked; aplicar(); });
+  cajas[k] = l.querySelector("input");
+  barraEl.appendChild(l);
+});
+const patEl = document.getElementById("patrones");
+Object.entries(PAT).forEach(([k, v]) => {
+  const l = document.createElement("label"); l.title = v.d;
+  l.innerHTML = `<input type="checkbox" checked><b style="background:${v.c}">${k}</b>${v.n}`;
+  l.querySelector("input").addEventListener("change", ev => { PF[k] = ev.target.checked; aplicar(); });
+  patEl.appendChild(l);
+});
+const PRESETS = { "Patrones DDD": { pat: 1 }, "Dependencias técnicas": { imp: 1, db: 1, cb: 1 }, "Contraste con el context map": { pat: 1, doc: 1 }, "Todo": { pat: 1, imp: 1, db: 1, cb: 1, ker: 1, doc: 1 } };
+const presEl = document.getElementById("presets");
+function preset(nombre) {
+  Object.keys(VISIBLE).forEach(k => { VISIBLE[k] = !!PRESETS[nombre][k]; if (cajas[k]) cajas[k].checked = VISIBLE[k]; });
+  presEl.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.textContent === nombre));
+  aplicar();
+}
+Object.keys(PRESETS).forEach(n => { const b = document.createElement("button"); b.textContent = n; b.onclick = () => preset(n); presEl.appendChild(b); });
+Object.values(cajas).forEach(c => c.addEventListener("change", () => presEl.querySelectorAll("button").forEach(b => b.classList.remove("on"))));
+
+// ------------------------------------------------------------------ selección
+const panel = document.getElementById("detalle"), principal = document.getElementById("principal");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const nom = id => id === "shared" ? "Shared Kernel" : byId[id].n;
+let sel = null;
+function aplicar() {
+  document.getElementById("patrones").classList.toggle("off", !VISIBLE.pat);
+  E.forEach(e => {
+    const vis = VISIBLE[e.k] && (e.k !== "pat" || e.pats.some(p => PF[p]));
+    e.g.style.display = vis ? "" : "none";
+    e.visible = vis;
+    let atenuar = false;
+    if (sel && sel.bc) atenuar = e.a !== sel.bc && e.b !== sel.bc;
+    if (sel && sel.edge !== undefined) atenuar = e.i !== sel.edge;
+    e.g.classList.toggle("dim", atenuar);
+  });
+  Object.entries(nodos).forEach(([id, g]) => {
+    let atenuar = false;
+    if (sel && sel.bc) atenuar = id !== sel.bc && !E.some(e => e.visible && ((e.a === sel.bc && e.b === id) || (e.b === sel.bc && e.a === id)));
+    if (sel && sel.edge !== undefined) { const e = E[sel.edge]; atenuar = id !== e.a && id !== e.b; }
+    g.classList.toggle("dim", atenuar);
+  });
+}
+function seleccionar(s) {
+  sel = s; aplicar();
+  if (!s) { panel.style.display = "none"; principal.classList.remove("con-panel"); return; }
+  let h = '<button onclick="seleccionar(null)">×</button>';
+  if (s.edge !== undefined) {
+    const e = E[s.edge];
+    if (e.k === "pat") {
+      h += `<h2>${esc(e.t)}</h2><div class="meta">Patrón estratégico · <a onclick="seleccionar({bc:'${e.a}'})">${nom(e.a)}</a> ${e.sin ? "—" : "→"} <a onclick="seleccionar({bc:'${e.b}'})">${nom(e.b)}</a>${e.n ? " · " + e.n + " imports" : ""}</div><div>${esc(e.d)}</div>`;
+      h += `<h3>Patrones identificados</h3><ul style="list-style:none;padding:0">${e.pats.map((p, i) => `<li><span class="chip" style="background:${PAT[p].c};border-color:${PAT[p].c};color:#10162b;font-weight:700">${p}</span> <b>${PAT[p].n}</b>${i === 0 ? ' <span class="meta">(principal)</span>' : ""}<div class="meta">${PAT[p].d}</div></li>`).join("")}</ul>`;
+      if (e.par) h += `<div class="meta" style="margin-top:6px;color:var(--part)">≈ Existe la relación inversa entre estos dos BC: dependencia mutua.</div>`;
+      if (e.items && e.items.length) h += `<h3>Dónde</h3><ul>${e.items.map(i => `<li><code>${esc(i)}</code></li>`).join("")}</ul>`;
+      if (e.doc) h += `<h3>Documentación</h3><div class="meta">${esc(e.doc)}</div>`;
+      panel.innerHTML = h; panel.style.display = "block"; principal.classList.add("con-panel"); return;
+    }
+    const tipo = { pat: "Patrón estratégico", imp: "Import de código", db: "Lectura directa de otra base", cb: "Callback en runtime", ker: "Import al Shared Kernel", doc: "Relación documentada (context map)" }[e.k];
+    h += `<h2>${esc(e.t)}</h2><div class="meta">${tipo} · <a onclick="seleccionar({bc:'${e.a}'})">${nom(e.a)}</a> → <a onclick="seleccionar({bc:'${e.b}'})">${nom(e.b)}</a>${e.n ? " · " + e.n + (e.k === "db" ? " adaptadores" : " imports") : ""}</div><div>${esc(e.d)}</div>`;
+    if (e.k === "doc") { const c = { ok: ["var(--ok)", "✓ Implementado como se documenta"], part: ["var(--part)", "≈ Implementado de otra forma"], bad: ["var(--bad)", "✗ No implementado / contradice el código"] }[e.est]; h += `<h3>Estado</h3><div style="color:${c[0]};font-weight:600">${c[1]}</div><div class="meta" style="margin-top:6px">La flecha va del BC que depende al que provee, que es el sentido contrario al «U→D» del context map.</div>`; }
+    if (e.items) h += `<h3>Dónde</h3><ul>${e.items.map(i => `<li><code>${esc(i)}</code></li>`).join("")}</ul>`;
+    if (e.sev === "hi") h += `<div class="meta" style="margin-top:8px;color:var(--k-hi)">⚠ Rompe la regla de aislamiento entre BC (CLAUDE.md §2).</div>`;
+  } else {
+    const id = s.bc;
+    if (id === "shared") {
+      h += `<h2>Shared Kernel</h2><div class="meta">Código común importable por cualquier capa de cualquier BC</div><div>Contiene value objects (Disciplina, TiempoAP…), AggregateRoot, DomainEvent, el EventStorePort y el SQLiteEventStore que usan los tres BC con Event Sourcing.</div>`;
+      const dep = E.filter(e => e.a === "shared" && e.k !== "ker");
+      if (dep.length) h += `<h3>Depende de</h3><ul>${dep.map(e => `<li><a onclick="seleccionar({edge:${e.i}})">${esc(e.t)}</a></li>`).join("")}</ul>`;
+      const usa = E.filter(e => e.k === "ker");
+      h += `<h3>Usado por</h3><ul>${usa.map(e => `<li><a onclick="seleccionar({bc:'${e.a}'})">${nom(e.a)}</a> <span class="meta">(${e.n} imports)</span></li>`).join("")}</ul>`;
+    } else {
+      const b = byId[id];
+      h += `<h2>${b.n}</h2><div class="meta">${b.tipo} · ${b.es ? "Event Sourcing" : "CRUD"} · ${b.db}</div><div>${esc(b.ev)}</div><div style="margin-top:6px"><a href="bc/${id}.html">Ver la arquitectura interna del BC →</a></div>`;
+      h += `<h3>Capas (archivos .py)</h3><ul>${capaDef.slice().reverse().map(([c, v]) => `<li><span class="chip" style="color:var(${v});border-color:var(${v})">${c}</span> ${b.capas[c] || "—"}${b.capas[c] ? "" : " (no existe)"}</li>`).join("")}</ul>`;
+      const lista = (arr, f) => arr.length ? `<ul>${arr.map(e => `<li><span class="chip" style="color:${e.sev === "hi" ? "var(--k-hi)" : COL[e.k]};border-color:${e.sev === "hi" ? "var(--k-hi)" : COL[e.k]}">${{ imp: "import", db: "db", cb: "callback", ker: "shared", doc: "doc", pat: "patrón" }[e.k]}</span> <a onclick="seleccionar({edge:${e.i}})">${esc(f(e))}</a>${e.n && e.k !== "ker" ? ` <span class="meta">(${e.n})</span>` : ""}</li>`).join("")}</ul>` : '<div class="meta">Ninguna</div>';
+      const salidas = E.filter(e => e.a === id && !["doc", "ker", "pat"].includes(e.k)), entradas = E.filter(e => e.b === id && !["doc", "ker", "pat"].includes(e.k));
+      h += `<h3>Depende de (${salidas.length})</h3>${lista(salidas, e => nom(e.b))}<h3>Es usado por (${entradas.length})</h3>${lista(entradas, e => nom(e.a))}`;
+      const pe = E.filter(e => e.k === "pat" && (e.a === id || e.b === id));
+      if (pe.length) h += `<h3>Patrones DDD</h3><ul>${pe.map(e => `<li><span class="chip" style="background:${PAT[e.pats[0]].c};border-color:${PAT[e.pats[0]].c};color:#10162b;font-weight:700">${e.pats[0]}</span> <a onclick="VISIBLE.pat=true;seleccionar({edge:${e.i}})">${esc(e.a === id ? "→ " + nom(e.b) : nom(e.a) + " →")}</a> <span class="meta">${e.pats.slice(1).join(" · ")}</span></li>`).join("")}</ul>`;
+      const docs = E.filter(e => e.k === "doc" && (e.a === id || e.b === id));
+      if (docs.length) h += `<h3>Context map</h3><ul>${docs.map(e => `<li><span style="color:${e.est === "ok" ? "var(--ok)" : e.est === "part" ? "var(--part)" : "var(--bad)"};font-weight:700">${e.est === "ok" ? "✓" : e.est === "part" ? "≈" : "✗"}</span> <a onclick="VISIBLE.doc=true;seleccionar({edge:${e.i}})">${esc(e.t.replace("Documentado: ", ""))}</a></li>`).join("")}</ul>`;
+    }
+  }
+  panel.innerHTML = h; panel.style.display = "block"; principal.classList.add("con-panel");
+}
+svg.addEventListener("click", () => seleccionar(null));
+preset("Patrones DDD");
+
+// ------------------------------------------------------------------ notas
+const cruzados = E.filter(e => e.k === "imp").reduce((a, e) => a + e.n, 0);
+const dom = E.filter(e => e.k === "doc"), cnt = x => dom.filter(e => e.est === x).length;
+const contarPat = Object.fromEntries(Object.keys(PAT).map(k => [k, PE.filter(e => e.pats.includes(k)).length]));
+const notaPat = `<div class="nota" style="grid-column:1/-1"><b>Patrones estratégicos identificados (cantidad de relaciones donde aparece cada uno)</b>${Object.entries(PAT).map(([k, v]) => `<span style="margin-right:14px"><b class="pt" style="background:${v.c}">${k}</b>${v.n} ${contarPat[k] || 0}</span>`).join("")}<div class="meta" style="margin-top:6px;color:var(--suave)">Clasificación inferida de la estructura del código (qué BC define el puerto, quién lo implementa, si hay traducción y por qué mecanismo). Partnership no se identifica en ninguna relación: la dependencia mutua Identidad ↔ Registro es la única candidata y no está declarada. No refleja acuerdos organizacionales entre equipos, que también forman parte de las definiciones de Evans.</div></div>`;
+document.getElementById("notas").innerHTML = notaPat + `
+  <div class="nota"><b>Dependencias reales entre BC</b>${cruzados} imports cruzados en ${E.filter(e => e.k === "imp").length} relaciones, ${E.filter(e => e.k === "db").length} lecturas directas de bases ajenas y ${E.filter(e => e.k === "cb").length} callbacks en runtime. CLAUDE.md §2 pide comunicación solo por puertos y ADR-007 prohíbe el acceso directo a la DB de otro BC.</div>
+  <div class="nota"><b>Contraste con el context map</b>De ${dom.length} relaciones documentadas: <span style="color:var(--ok)">✓ ${cnt("ok")} implementada</span> · <span style="color:var(--part)">≈ ${cnt("part")} de otra forma</span> · <span style="color:var(--bad)">✗ ${cnt("bad")} no cumplida</span>. Activá «Comparar con el context map» para verlas.</div>
+  <div class="nota"><b>Lo más acoplado</b>Registro y Notificaciones son los BC más referenciados (3 BC dependen de cada uno): de Registro dependen Competencia, Resultados y Torneo; de Notificaciones, Identidad, Registro y Resultados. La relación más cargada es Resultados → Registro: 8 imports de <code>Categoria</code> (5 en su dominio) más lectura directa de <code>registro.db</code>.</div>`;
+</script>
+</body>
+</html>

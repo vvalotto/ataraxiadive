@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bounded contexts · AtaraxiaDive</title>
+<link rel="stylesheet" href="bc.css">
+<style>
+  .wrap { max-width:1280px; margin:0 auto; padding:0 20px 40px; }
+  .rejilla { display:grid; grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); gap:16px; margin-top:14px; }
+  .tarjeta { display:block; background:var(--panel); border:1px solid var(--borde); border-radius:14px; padding:14px 16px; color:var(--texto); text-decoration:none; }
+  .tarjeta:hover { border-color:var(--acento); text-decoration:none; }
+  .tarjeta h2 { margin:0 0 4px; font-size:18px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .tarjeta p { margin:6px 0; color:var(--suave); font-size:13px; }
+  .tarjeta .fila { display:flex; gap:14px; align-items:center; }
+  .tarjeta svg { flex:none; }
+  .cifras { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:var(--suave); margin-top:6px; }
+  .cifras b { color:var(--texto); }
+  .estilo { font-size:12px; margin-top:6px; }
+  table.crit { border-collapse:collapse; width:100%; font-size:13px; background:var(--panel); border:1px solid var(--borde); border-radius:10px; overflow:hidden; }
+  table.crit th, table.crit td { padding:6px 10px; border-bottom:1px solid var(--borde); text-align:left; }
+  table.crit th { color:var(--suave); font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
+  h3.sec { margin:26px 0 6px; font-size:15px; }
+  .vinculos { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13px; margin:6px 0 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="cab" style="padding-left:0">
+    <h1>AtaraxiaDive — bounded contexts</h1>
+    <p>Seis bounded contexts y un Shared Kernel. Cada tarjeta lleva a la arquitectura interna del BC: componentes por capa, puertos y adaptadores, dependencias y desviaciones detectadas en el código.</p>
+    <div class="vinculos"><a href="../mapa-bc-dependencias.html">Mapa de dependencias y patrones DDD entre BC</a><a href="../../grafo_dependencias_3d.html">Grafo 3D de dependencias</a></div>
+  </header>
+  <div class="leyenda" style="padding-left:0">
+    <span><i style="border-color:var(--dom)"></i>Dominio</span><span><i style="border-color:var(--app)"></i>Aplicación</span><span><i style="border-color:var(--adp)"></i>Infraestructura</span><span><i style="border-color:var(--api)"></i>API</span>
+    <span>Cada ícono dibuja las capas que existen en el BC.</span>
+  </div>
+  <div class="rejilla" id="rejilla"></div>
+  <h3 class="sec">Cómo se eligió la vista de cada BC</h3>
+  <p style="color:var(--suave);font-size:13px;margin-top:0">Los seis BC organizan su código con las mismas carpetas (domain, application, infrastructure, api) y mantienen un dominio puro. Lo que cambia es cuánto del BC pasa por puertos hacia el exterior. Cuando hay varios puertos con traducción (ACL, event store propio, otros BC), se muestra el <b>hexágono</b>; cuando casi todo es persistencia detrás de un repositorio, se propone la vista <b>en capas</b> con la inversión de dependencia marcada. Cada página permite cambiar de vista.</p>
+  <table class="crit" id="crit"></table>
+</div>
+<script src="bc-datos.js"></script>
+<script>
+const D = window.BCDATA, NS = "http://www.w3.org/2000/svg";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const CP = { "Event Sourcing": "#ffd479", "CRUD": "#9fb4ff" }, CT = { "Core Domain": "#ff9f43", "Supporting": "#5fd38a", "Generic": "#98a1b8" };
+const hexp = (cx, cy, R) => Array.from({ length: 6 }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI / 3; return (cx + R * Math.cos(a)).toFixed(1) + "," + (cy + R * Math.sin(a)).toFixed(1); }).join(" ");
+const COL = { api: "var(--api)", infrastructure: "var(--adp)", application: "var(--app)", domain: "var(--dom)" };
+function icono(b) {
+  const cs = ["api", "infrastructure", "application", "domain"].filter(c => b.capas[c] > 0);
+  if (b.vista === "hex") {
+    let s = '<svg width="110" height="110" viewBox="0 0 110 110">';
+    cs.forEach((c, i) => { s += `<polygon points="${hexp(55, 55, 52 * (0.3 + 0.7 * (cs.length - i) / cs.length))}" fill="${COL[c]}" fill-opacity=".85" stroke="var(--panel)" stroke-width="2"/>`; });
+    return s + "</svg>";
+  }
+  const alto = 100 / cs.length; let s = '<svg width="110" height="110" viewBox="0 0 110 110">';
+  cs.forEach((c, i) => { s += `<rect x="6" y="${5 + i * alto}" width="98" height="${alto - 4}" rx="6" fill="${COL[c]}" fill-opacity=".85"/>`; });
+  return s + "</svg>";
+}
+const manejadores = g => g.reduce((a, x) => a + (x.items ? x.items.length : 1), 0);
+document.getElementById("rejilla").innerHTML = D.orden.map(id => {
+  const b = D[id], hooks = b.puertos.filter(r => r.p.kind === "hook").length;
+  const agg = b.dominio.filter(x => x.id !== "dm_base" && /aggregate|AggregateRoot/i.test(x.s)).reduce((n, x) => n + (x.n || 1), 0);
+  return `<a class="tarjeta" href="${id}.html">
+    <h2>${esc(b.nombre)} <span class="insig" style="background:${CT[b.tipo]}">${esc(b.tipo)}</span><span class="insig" style="background:${CP[b.persist]}">${esc(b.persist)}</span></h2>
+    <div class="fila">${icono(b)}<div><p>${esc(b.resumen)}</p></div></div>
+    <div class="cifras"><span><b>${manejadores(b.comandos)}</b> comandos</span><span><b>${manejadores(b.consultas)}</b> consultas</span><span><b>${b.puertos.length - hooks}</b> puertos${hooks ? " + " + hooks + " hooks" : ""}</span><span><b>${agg || "—"}</b> agregados</span><span><b>${b.db}</b></span></div>
+    <div class="estilo">Vista inicial: <b>${b.vista === "hex" ? "hexagonal" : "en capas (propuesta)"}</b></div>
+  </a>`;
+}).join("");
+const filas = D.orden.map(id => {
+  const b = D[id], hooks = b.puertos.filter(r => r.p.kind === "hook").length, own = b.puertos.filter(r => r.p.kind !== "hook" && !r.p.warn).length;
+  const viol = { competencia: "api → infra", resultados: "application → infra (3), api → infra", notificaciones: "—", registro: "api → infra", torneo: "api → infra", identidad: "api → infra" }[id];
+  return `<tr><td><a href="${id}.html">${esc(b.nombre)}</a></td><td>${esc(b.persist)}</td><td>${own}</td><td>${b.puertos.filter(r => r.p.warn || (r.a.warn)).length}</td><td>${hooks}</td><td>${viol}</td><td>${b.vista === "hex" ? "Hexagonal" : "En capas (propuesta)"}</td></tr>`;
+}).join("");
+document.getElementById("crit").innerHTML = "<tr><th>BC</th><th>Persistencia</th><th>Puertos propios</th><th>Puertos/adaptadores con desviación</th><th>Hooks</th><th>Reglas de capa rotas</th><th>Vista inicial</th></tr>" + filas;
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AtaraxiaDive · Arquitectura</title>
+<style>
+  :root { --bg:#0b1020; --panel:#121a33; --texto:#e6e9f2; --suave:#8f98b3; --borde:#2a3354; --acento:#7aa2ff; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f7fb; --panel:#fff; --texto:#1b2236; --suave:#5f6984; --borde:#cfd6ea; --acento:#2f5fd0; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--texto); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:40px 20px; }
+  h1 { margin:0 0 4px; font-size:24px; }
+  p { color:var(--suave); margin:4px 0 16px; }
+  a.tarjeta { display:block; margin:12px 0; padding:16px 18px; background:var(--panel); border:1px solid var(--borde); border-radius:14px; color:var(--texto); text-decoration:none; }
+  a.tarjeta:hover { border-color:var(--acento); }
+  a.tarjeta b { display:block; font-size:17px; color:var(--acento); }
+  a.tarjeta span { color:var(--suave); font-size:14px; }
+  footer { margin-top:28px; font-size:13px; color:var(--suave); }
+  footer a { color:var(--acento); }
+</style>
+</head>
+<body>
+<main>
+  <h1>AtaraxiaDive — arquitectura</h1>
+  <p>Vistas del código de la plataforma: bounded contexts, sus dependencias y el universo de módulos.</p>
+  <a class="tarjeta" href="design/bc/index.html"><b>Bounded contexts</b><span>Arquitectura interna de cada BC (hexagonal o en capas), con sus componentes y desviaciones.</span></a>
+  <a class="tarjeta" href="design/mapa-bc-dependencias.html"><b>Mapa de dependencias y patrones DDD</b><span>Relaciones entre BC, patrones estratégicos y contraste con el context map.</span></a>
+  <a class="tarjeta" href="grafo_dependencias_3d.html"><b>Universo de dependencias 3D</b><span>Módulos y clases explorables, con el frontend como superficie y los actores.</span></a>
+  <footer>Instantánea generada a partir del código; no se actualiza sola. <a href="../">Manual de usuario</a> · <a href="https://github.com/vvalotto/ataraxiadive">Repositorio</a></footer>
+</main>
+</body>
+</html>
